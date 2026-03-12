@@ -1,5 +1,5 @@
 // Cache version — build.sh replaces it with real values, not to forget, update the build.sh for this format
-const CACHE_NAME = 'sPWA-<date.time>-<commit>';
+const CACHE_NAME = 'sPWA-20260312.1902-0ceb4586';
 
 function _ts() {
     const d = new Date();
