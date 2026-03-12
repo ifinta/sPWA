@@ -1,5 +1,5 @@
-// Cache version — build.sh replaces it with real values
-const CACHE_NAME = 'profil-<date.time>-<commit>';
+// Cache version — build.sh replaces it with real values, not to forget, update the build.sh for this format
+const CACHE_NAME = 'sPWA-<date.time>-<commit>';
 
 function _ts() {
     const d = new Date();
@@ -12,6 +12,7 @@ const LOG = (...args) => {
     const entry = _ts() + ' ' + CACHE_NAME + ' [SW] ' + text;
     console.log(`[SW ${CACHE_NAME}]`, ...args);
 };
+
 const ERR = (...args) => {
     const text = args.map(a => typeof a === 'string' ? a : JSON.stringify(a)).join(' ');
     const entry = _ts() + ' ' + CACHE_NAME + ' [SW ERR] ' + text;
@@ -30,6 +31,7 @@ self.addEventListener('install', event => {
     self.skipWaiting();
 });
 
+// not to forget, we don't using the cache - maybe it is not more a need, or can be much simple (sw.js and index.html not in the cache!!! and we have only this files and icons - but icons needed in raw form only temporary - with network on)
 self.addEventListener('activate', event => {
     LOG('Activate event — cleaning old caches');
     // 1. Claim clients IMMEDIATELY
@@ -53,7 +55,7 @@ self.addEventListener('activate', event => {
             // that is NOT an update and must not trigger a reload loop.
             if (isUpdate) {
                 return self.clients.matchAll({ type: 'window' }).then(clients => {
-                    clients.forEach(c => c.postMessage({ type: '__PROFIL_SW_UPDATED' }));
+                    clients.forEach(c => c.postMessage({ type: '__sPWA_SW_UPDATED' }));
                     LOG('Update detected — notified', clients.length, 'client(s) to reload');
                 });
             } else {
@@ -102,15 +104,14 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // Hashed assets (.js, .wasm) → cache-first
+    // Hashed assets (.js, .wasm) → cache-first - not to forget, sw.js can restarted also by browser (yes, the SAME file, I seen in test) and with this bundler no a need for network and cache.... if index.html changes, it is a must to reload...
     // Their content never changes (guaranteed by the hash), so
     // it's enough to download once and always serve from cache afterwards.
     // IMPORTANT: exclude sw.js itself — the browser must always fetch it
     // fresh so it can detect updates and trigger the install event.
     const isCacheableAsset =
     /\.(js|wasm|css|png|jpg|svg|ico|woff2?)$/.test(url.pathname) &&
-    !url.pathname.endsWith('/sw.js') &&
-    !url.pathname.endsWith('/_bridge.js');
+    !url.pathname.endsWith('/sw.js');
 
     if (isCacheableAsset) {
         LOG('cacheable asset:', url.pathname);
