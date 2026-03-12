@@ -3,18 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>A simple PWA app - </title>
-    
+    <title>Istvan Finta - </title>
+
     <!-- PWA Manifest and Theme -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#17a2b8">
-    
+
     <!-- iOS PWA Support -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Profil">
     <link rel="apple-touch-icon" href="icon-192.png">
-    
+
     <link rel="preload" as="image" href="icon-512.png">
     <link rel="preload" as="image" href="favicon.ico">
     <link rel="preload" as="image" href="icon.svg">
@@ -84,16 +84,17 @@
         }
 
         function tick() {
+            console.log("[App] tick");
             if ('serviceWorker' in navigator) {
                 console.log('[App] update check requested');
                 navigator.serviceWorker.ready.then(reg => reg.update());
             }
             // Wait for work to finish, then schedule the next one
-            setTimeout(tick, 10000); 
+            setTimeout(tick, 10000);
         }
 
         // Start the loop
-        tick();         
+        tick();
     </script>
 </body>
 </html>
