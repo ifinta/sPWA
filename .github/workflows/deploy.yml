@@ -46,7 +46,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v4
         with:
-          path: deploy/profil
+          path: deploy/sPWA
 
       - name: Deploy to GitHub Pages
         id: deployment
