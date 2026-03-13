@@ -16,20 +16,16 @@ DRY=false
 [[ "${1:-}" == "--dry" ]] && DRY=true
 
 # ── 1. Generate CACHE_NAME ────────────────────────────────────────────────────
-BUILD_TS="$(date +%Y%m%d.%H%M)"
+BUILD_TS="$(date +%Y%m%d-%H%M)"
 GIT_HASH="$(git rev-parse --short=8 HEAD)"
-CACHE_NAME="sPWA-${BUILD_TS}-${GIT_HASH}"
+VERSION="sPWA-${BUILD_TS}-${GIT_HASH}"
 SW_FILE="sw.js"
 
-echo "CACHE_NAME → ${CACHE_NAME}"
+echo "VERSION → ${VERSION}"
 $DRY && exit 0
 
-# ── 2. Stamp CACHE_NAME into sw.js ───────────────────────────────────────────
-sed -i "s|^const CACHE_NAME = '.*';|const CACHE_NAME = '${CACHE_NAME}';|" "${SW_FILE}"
-echo "Stamped ${SW_FILE}"
-
-# ── 2. Stamp CACHE_NAME into a visible place in your source ──────────────────
-sed -i "s|.*<div>Version:</div>.*|<div>Version: '${CACHE_NAME}'</div>|" index.html
+# ── 2. Stamp VERSION into a visible place in your source ──────────────────
+sed -i "s|.*<div>Version:</div>.*|<div>Version: '${VERSION}'</div>|" index.html
 echo "Stamped index.html"
 
 # ── 3. Build ──────────────────────────────────────────────────────────────────
@@ -43,10 +39,10 @@ mkdir -p "${OUT}"
 cp icon-192.png icon-512.png favicon.ico manifest.json sw.js "${OUT}/"
 
 echo ""
-echo "✓ Build complete — CACHE_NAME: ${CACHE_NAME}"
+echo "✓ Build complete — VERSION: ${VERSION}"
 echo "  Output: ${OUT}/"
 
 # ── 5. Bundle for offline PWA ─────────────────────────────────────────────────
 echo ""
 echo "Bundling for offline PWA deployment…"
-node bundle.js -j -dioxus "${OUT}" deploy sPWA
+node bundle.js "${OUT}" deploy sPWA

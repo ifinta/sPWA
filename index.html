@@ -15,7 +15,7 @@
     <meta name="apple-mobile-web-app-title" content="sPWA">
     <link rel="apple-touch-icon" href="icon-192.png">
 
-    <!-- include here such images which needed for the project - not to forget, this icons from profil -->
+    <!-- include here such images which needed for the project -->
     <link rel="icon" type="image/x-icon" href="favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon.ico">
 
@@ -25,10 +25,6 @@
     <link rel="preload" as="image" href="icon-512.png">
     <link rel="preload" as="image" href="favicon.ico">
      -->
-
-    <!-- App version — stamped by build.sh; must precede SW registration
-           - not to forget, v0.datum... a wrong concept -->
-    <script>window.__APP_VERSION = 'sPWA-v0.20260309.1646-4390b62b';</script>
 </head>
 <body>
     <div id="sw-update-banner" style="display:none; position:fixed; top:0; left:0; width:100%;
@@ -39,6 +35,7 @@
  border:none; border-radius:6px; background:#fff; color:#17a2b8; font-weight:bold;
  cursor:pointer;">Refresh</button>
     </div>
+<div>Version: 'sPWA-20260313.0617-40b98453'</div>
     <div id="main"></div>
     <script>
         if ('serviceWorker' in navigator) {
