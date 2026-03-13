@@ -95,26 +95,43 @@ const MARKER = '__EMBEDDED_ASSETS_START__';
 
 // ── generate HTML for app index.html (carries all assets)
 function generateAppIndexHtml(htmlFile, dataSection) {
-// the draft of the function:
-// <-- content from the user's index.html (htmlFile) in the project root -->
-// <-- place MARKER also on correct place - the sw.js needs should be here fulfilled with the MARKER -->
-// ${dataSection}
-// <-- the remaining content from the user's index.html (htmlFile) in the project root -->
+    const html = fs.readFileSync(path.join(srcFolder, htmlFile), 'utf8');
+    const bodyClose = html.lastIndexOf('</body>');
+    if (bodyClose === -1) {
+        console.error('Error: </body> not found in ' + htmlFile);
+        process.exit(1);
+    }
+    return html.slice(0, bodyClose) + dataSection + '\n' + html.slice(bodyClose);
 }
 
 // ── generate Bootloader HTML
 function generateBootloader(htmlFile, dataSection) {
-// the draft of the function:
-// <-- content from the user's index.html (htmlFile) in the project root -->
-// <title>Loading…</title> <-- change title tag in head -->
-// <-- content from the user's index.html (htmlFile) in the project root -->
-// <-- extend the head with this style tag -->
-// <style>.spinner{width:40px;height:40px;border:4px solid #ddd;border-top-color:#00acc1;border-radius:50%;animation:spin .8s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}</style>
-// <-- place MARKER also on correct place - the sw.js needs should be here fulfilled with the MARKER -->
-// ${dataSection}
-// <body>
-// <div style="text-align:center"><div class="spinner" style="margin:0 auto 16px"></div><p>Loading app…</p></div>
-// <-- the remaining content from the user's index.html (htmlFile) in the project root -->
+    var html = fs.readFileSync(path.join(srcFolder, htmlFile), 'utf8');
+
+    // Replace <title>…</title> with loading title
+    html = html.replace(/<title>[^<]*<\/title>/, '<title>Loading\u2026</title>');
+
+    // Insert spinner style before </head>
+    const spinnerStyle = '<style>.spinner{width:40px;height:40px;border:4px solid #ddd;border-top-color:#00acc1;border-radius:50%;animation:spin .8s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}</style>';
+    const headClose = html.lastIndexOf('</head>');
+    if (headClose === -1) {
+        console.error('Error: </head> not found in ' + htmlFile);
+        process.exit(1);
+    }
+    html = html.slice(0, headClose) + spinnerStyle + '\n' + html.slice(headClose);
+
+    // Insert dataSection + spinner overlay after <body…>
+    const bodyOpen = html.match(/<body[^>]*>/);
+    if (!bodyOpen) {
+        console.error('Error: <body> not found in ' + htmlFile);
+        process.exit(1);
+    }
+    const bodyTag = bodyOpen[0];
+    const bodyPos = html.indexOf(bodyTag) + bodyTag.length;
+    const spinner = '\n<div style="text-align:center"><div class="spinner" style="margin:0 auto 16px"></div><p>Loading app\u2026</p></div>';
+    html = html.slice(0, bodyPos) + spinner + '\n' + dataSection + html.slice(bodyPos);
+
+    return html;
 }
 
 // ── Output ───────────────────────────────────────────────────────────────────
