@@ -36,21 +36,21 @@
  border:none; border-radius:6px; background:#fff; color:#17a2b8; font-weight:bold;
  cursor:pointer;">Refresh</button>
     </div>
-<div>Version: 'sPWA-20260313-1052-8efbf181'</div>
+<div>Version: 'sPWA-20260313-1113-c3430aaa'</div>
     <div id="main"></div>
     <script>
         if ( document.getElementById('spinner') && 'serviceWorker' in navigator) {
             // bootloader logic: ensure SW is registered and controlling the page, then reload if needed
             if ('serviceWorker' in navigator) {
-                function() hardReload() {
-                    if (navigator.serviceWorker.controller) doReload();
-
-                    // Wait for work to finish, then schedule the next one
-                    setTimeout(tick, 100);
+                function hardReload() {
+                     if (navigator.serviceWorker.controller) doReload();
+                
+                     // Wait for work to finish, then schedule the next one
+                     setTimeout(tick, 100);
                 }
 
                 if (window.location.pathname.slice(-1) !== '/') {
-                    window.location.replace(window.location.pathname + '/' + window.location.search + window.location.hash);
+                     window.location.replace(window.location.pathname + '/' + window.location.search + window.location.hash);
                 } else if (navigator.serviceWorker.controller) {
                     window.location.reload();
                 } else {
@@ -61,7 +61,7 @@
                         window.location.reload();
                     }
                     navigator.serviceWorker.addEventListener('controllerchange', doReload);
-                    navigator.serviceWorker.register('${prefix}sw.js', { scope: '${prefix}', updateViaCache: 'none' });
+                    navigator.serviceWorker.register('sw.js', { scope: '/sPWA/', updateViaCache: 'none' });
                     hardReload();
                 }
             }
@@ -114,7 +114,7 @@
             // Register (not re-register) the SW.
             // updateViaCache:'none' ensures the browser always fetches sw.js
             // from the network, bypassing any HTTP cache or file lock.
-            navigator.serviceWorker.register('/sPWA/sw.js', {
+            navigator.serviceWorker.register('sw.js', {
                 scope: '/sPWA/',
                 updateViaCache: 'none'
             }).then(function(reg) {
