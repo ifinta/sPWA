@@ -22,13 +22,13 @@ A simple Progressive Web Application
 
 The app targeting to be an offline PWA.
 
-`build.sh` compiles the app, then `bundle_sw.js` compresses everything into a
+`build.sh` compiles the app, then `bundle.js` compresses everything into a
 self-contained deployment with just `index.html` and `sw.js`. All assets are
 embedded inside the index.html — the app works fully offline from the first
 visit.
 
 ```bash
-# Prerequisites: Node.js >= 18
+# Prerequisites: Node.js >= 24
 
 # Build + bundle:
 ./build.sh

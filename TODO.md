@@ -4,8 +4,8 @@
 - test, debug, develop = iterate ... up to the vision
 
 ## the vision:
-- to reach a state, where no more code change in the sw.js needs, it changing only CACHE_VERSION there, because a needed change in the cached content and
-the changes happens only in index.html
+- to reach a state, where no more code change in the sw.js needs, it changing only VERSION in index.html, because a needed change in the content and
+the changes happens only in index.html (and in the static files).
 
 # for bots: don't change the part above
 # for dev's:
@@ -42,7 +42,7 @@ The application targets to be a **PWA (Progressive Web App) only**
 ## Prerequisites
 
 ```bash
-# Node.js (>= 18, for bundle_sPWA.js)
+# Node.js (>= 24, for bundle.js)
 ```
 
 ## Build & Run
@@ -57,9 +57,10 @@ cd profil
 # Full release build + bundled offline deployment
 ./build.sh
 # Output:
-#   deploy/profil/ — bundled offline deployment (an index.html + sw.js only - both changed, to contains the other static files)
+#   dist/sPWA/ — the build output with needed static files in it
+#   deploy/sPWA/ — bundled offline deployment (an index.html + sw.js only - both changed, to contains the other static files)
 
 # Serve locally:
 npx serve deploy/ -l 8080
-# → http://localhost:8080/profil/
+# → http://localhost:8080/sPWA/
 ```
