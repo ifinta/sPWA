@@ -35,7 +35,7 @@
  border:none; border-radius:6px; background:#fff; color:#17a2b8; font-weight:bold;
  cursor:pointer;">Refresh</button>
     </div>
-<div>Version: 'sPWA-20260313.0617-40b98453'</div>
+<div>Version: 'sPWA-20260313-0912-d2d8694b'</div>
     <div id="main"></div>
     <script>
         if ('serviceWorker' in navigator) {
@@ -91,7 +91,6 @@
         function tick() {
             console.log("[App] tick");
             if ('serviceWorker' in navigator) {
-                console.log('[App] update check requested');
                 navigator.serviceWorker.ready.then(reg => reg.update());
             }
             // Wait for work to finish, then schedule the next one

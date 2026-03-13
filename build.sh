@@ -29,7 +29,7 @@ sed -i "s|.*var APP_VERSION =.*|var APP_VERSION = '${VERSION}';|" sw.js
 echo "Stamped sw.js"
 
 # ── 2. Stamp VERSION into a visible place in your source ──────────────────
-sed -i "s|.*<div>Version:</div>.*|<div>Version: '${VERSION}'</div>|" index.html
+sed -i "s|.*<div>Version:.*|<div>Version: '${VERSION}'</div>|" index.html
 echo "Stamped index.html"
 
 # ── 3. Build ──────────────────────────────────────────────────────────────────
