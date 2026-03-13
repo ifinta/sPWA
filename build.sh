@@ -16,10 +16,14 @@ DRY=false
 [[ "${1:-}" == "--dry" ]] && DRY=true
 
 # ── 1. Generate CACHE_NAME ────────────────────────────────────────────────────
+APP_NAME="sPWA"
+SW_FILE="sw.js"
+
+DEPLOY="deploy"
+OUT="dist"
 BUILD_TS="$(date +%Y%m%d-%H%M)"
 GIT_HASH="$(git rev-parse --short=8 HEAD)"
-VERSION="sPWA-${BUILD_TS}-${GIT_HASH}"
-SW_FILE="sw.js"
+VERSION="${APP_NAME}-${BUILD_TS}-${GIT_HASH}"
 
 echo "VERSION → ${VERSION}"
 $DRY && exit 0
@@ -33,14 +37,13 @@ sed -i "s|.*<div>Version:.*|<div>Version: '${VERSION}'</div>|" index.html
 echo "Stamped index.html"
 
 # ── 3. Build ──────────────────────────────────────────────────────────────────
-OUT="dist"
+rm -rf "${OUT}"
 mkdir -p "${OUT}"
 echo "Running: ... implement the build process here ..."
 cp index.html "${OUT}/"
 
 # ── 4. Copy static assets into build output ───────────────────────────────────
 echo "Copying static assets → ${OUT}/"
-mkdir -p "${OUT}"
 cp icon-192.png icon-512.png favicon.ico manifest.json sw.js "${OUT}/"
 
 echo ""
@@ -50,8 +53,9 @@ echo "  Output: ${OUT}/"
 # ── 5. Bundle for offline PWA ─────────────────────────────────────────────────
 echo ""
 echo "Bundling for offline PWA deployment…"
-node bundle.js "${OUT}" deploy sPWA
+node bundle.js "${OUT}" "${DEPLOY}"  "${APP_NAME}"
 
 # ── 4. Copy manifest file and icons into deployment ───────────────────────────────────
-echo "Copying manifest file, icons → deploy/"
-cp icon-192.png icon-512.png favicon.ico manifest.json deploy/
+echo ""
+echo "  Copying manifest file, icons → ${DEPLOY}/${APP_NAME}/"
+cp icon-192.png icon-512.png favicon.ico manifest.json "${DEPLOY}/${APP_NAME}/"
