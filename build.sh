@@ -49,4 +49,4 @@ echo "  Output: ${OUT}/"
 # ── 5. Bundle for offline PWA ─────────────────────────────────────────────────
 echo ""
 echo "Bundling for offline PWA deployment…"
-node bundle.js -j "${OUT}" deploy sPWA
+node bundle.js -j -dioxus "${OUT}" deploy sPWA
