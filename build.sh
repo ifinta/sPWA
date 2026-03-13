@@ -24,6 +24,10 @@ SW_FILE="sw.js"
 echo "VERSION → ${VERSION}"
 $DRY && exit 0
 
+# ── 2. Stamp VERSION into the service worker ──────────────────
+sed -i "s|.*var APP_VERSION =.*|var APP_VERSION = '${VERSION}';|" sw.js
+echo "Stamped sw.js"
+
 # ── 2. Stamp VERSION into a visible place in your source ──────────────────
 sed -i "s|.*<div>Version:</div>.*|<div>Version: '${VERSION}'</div>|" index.html
 echo "Stamped index.html"
