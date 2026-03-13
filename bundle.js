@@ -90,148 +90,41 @@ for (const relPath of allFiles) {
     totalCompact += gzBuf.length;
 }
 
-// ── Read PWA metadata from source manifest ───────────────────────────────────
-let pwaName       = 'App';
-let pwaShortName  = 'App';
-let pwaThemeColor = '#f5f5f5';
-let pwaManifestFile = null;
-let pwaIconFile   = 'icon.png';
-let pwaFaviconFile = 'favicon.ico';
-let pwaIconFiles  = [];
-let pwaIconData   = {};
-
-for (const mf of ['manifest.json', 'site.webmanifest']) {
-    const mfPath = path.join(srcFolder, mf);
-    if (fs.existsSync(mfPath)) {
-        try {
-            const manifest = JSON.parse(fs.readFileSync(mfPath, 'utf8'));
-            pwaName      = manifest.name || pwaName;
-            pwaShortName = manifest.short_name || pwaShortName;
-            pwaThemeColor = manifest.theme_color || pwaThemeColor;
-            pwaManifestFile = mf;
-            if (manifest.icons && manifest.icons.length > 0) {
-                pwaIconFiles = manifest.icons.map(ic => ic.src.replace(/^\//, ''));
-                const icon = manifest.icons.find(ic => ic.sizes === '192x192')
-                          || manifest.icons[0];
-                pwaIconFile = icon.src.replace(/^\//, '');
-                for (const ic of manifest.icons) {
-                    const icFile = ic.src.replace(/^\//, '');
-                    const icPath = path.join(srcFolder, icFile);
-                    if (fs.existsSync(icPath)) {
-                        const icBuf = fs.readFileSync(icPath);
-                        const icMime = ic.type || MIME_BY_EXT[path.extname(icFile).toLowerCase()] || 'image/png';
-                        pwaIconData[icFile] = `data:${icMime};base64,${icBuf.toString('base64')}`;
-                    }
-                }
-            }
-        } catch (e) { /* ignore parse errors */ }
-        break;
-    }
-}
-
-// ── Build PWA <head> tags (embedded data URIs) ───────────────────────────────
-function buildPwaHeadTags(prefix) {
-    if (!pwaManifestFile) return '';
-
-    const mfPath = path.join(srcFolder, pwaManifestFile);
-    const manifest = JSON.parse(fs.readFileSync(mfPath, 'utf8'));
-
-    // Force absolute paths based on the deployment prefix
-    manifest.start_url = prefix;
-    manifest.scope = prefix;
-    manifest.id = prefix;
-
-    if (manifest.icons) {
-        manifest.icons = manifest.icons.map(ic => {
-            const icFile = ic.src.replace(/^\//, '');
-            if (pwaIconData[icFile]) {
-                return { ...ic, src: pwaIconData[icFile] };
-            }
-            return ic;
-        });
-    }
-    const manifestJson = JSON.stringify(manifest);
-    const touchIconDataUri = pwaIconData[pwaIconFile] || `${prefix}${pwaIconFile}`;
-    const faviconPath = path.join(srcFolder, pwaFaviconFile);
-    let faviconDataUri = `${prefix}${pwaFaviconFile}`;
-    if (fs.existsSync(faviconPath)) {
-        const favBuf = fs.readFileSync(faviconPath);
-        faviconDataUri = `data:image/x-icon;base64,${favBuf.toString('base64')}`;
-    }
-
-    return `
-<link rel="manifest" id="__pwa_manifest">
-<link rel="apple-touch-icon" href="${touchIconDataUri}">
-<link rel="icon" type="image/x-icon" href="${faviconDataUri}">
-<script>
-(function(){
-  var m = ${JSON.stringify(manifestJson)};
-  var b = new Blob([m], {type: 'application/manifest+json'});
-  document.getElementById('__pwa_manifest').href = URL.createObjectURL(b);
-})();
-</script>`;
-}
-
 // ── Marker used for JSON extraction ──────────────────────────────────────────
 const MARKER = '__EMBEDDED_ASSETS_START__';
 
-// ── Wrapper HTML for app index.html (carries all assets, not displayed) ──────
-function generateAppIndexHtml(dataSection) {
-    return `<!DOCTYPE html>
-<html><head><meta charset="UTF-8"><title>App Assets</title></head>
-<body>
-${dataSection}
-</body></html>`;
+// ── generate HTML for app index.html (carries all assets)
+function generateAppIndexHtml(htmlFile, dataSection) {
+// the draft of the function:
+// <-- content from the user's index.html (htmlFile) in the project root -->
+// <-- place MARKER also on correct place - the sw.js needs should be here fulfilled with the MARKER -->
+// ${dataSection}
+// <-- the remaining content from the user's index.html (htmlFile) in the project root -->
 }
 
-// ── Bootloader HTML (carries the compressed app index.html) ──────────────────
-function generateBootloader(prefix, dataSection) {
-    const pwaTags = buildPwaHeadTags(prefix);
-    return `<!DOCTYPE html>
-<html><head><meta charset="UTF-8"><title>Loading…</title>
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<meta name="theme-color" content="${pwaThemeColor}">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="${pwaShortName}">${pwaTags}
-<style>body{display:flex;align-items:center;justify-content:center;height:100vh;margin:0;font-family:sans-serif;background:${pwaThemeColor};color:#333}
-.spinner{width:40px;height:40px;border:4px solid #ddd;border-top-color:#00acc1;border-radius:50%;animation:spin .8s linear infinite}
-@keyframes spin{to{transform:rotate(360deg)}}</style></head>
-<body><div style="text-align:center"><div class="spinner" style="margin:0 auto 16px"></div><p>Loading app…</p></div>
-${dataSection}
-<script>
-if ('serviceWorker' in navigator) {
-  if (window.location.pathname.slice(-1) !== '/') {
-    window.location.replace(window.location.pathname + '/' + window.location.search + window.location.hash);
-  } else if (navigator.serviceWorker.controller) {
-    window.location.reload();
-  } else {
-    var reloading = false;
-    function doReload() {
-      if (reloading) return;
-      reloading = true;
-      window.location.reload();
-    }
-    navigator.serviceWorker.addEventListener('controllerchange', doReload);
-    setInterval(function() {
-      if (navigator.serviceWorker.controller) doReload();
-    }, 100);
-    navigator.serviceWorker.register('${prefix}sw.js', { scope: '${prefix}', updateViaCache: 'none' });
-  }
-} else {
-  document.body.innerHTML = '<p>Service Workers are not supported in this browser.</p>';
-}
-</script></body></html>`;
+// ── generate Bootloader HTML
+function generateBootloader(htmlFile, dataSection) {
+// the draft of the function:
+// <-- content from the user's index.html (htmlFile) in the project root -->
+// <title>Loading…</title> <-- change title tag in head -->
+// <-- content from the user's index.html (htmlFile) in the project root -->
+// <-- extend the head with this style tag -->
+// <style>.spinner{width:40px;height:40px;border:4px solid #ddd;border-top-color:#00acc1;border-radius:50%;animation:spin .8s linear infinite} @keyframes spin{to{transform:rotate(360deg)}}</style>
+// <-- place MARKER also on correct place - the sw.js needs should be here fulfilled with the MARKER -->
+// ${dataSection}
+// <body>
+// <div style="text-align:center"><div class="spinner" style="margin:0 auto 16px"></div><p>Loading app…</p></div>
+// <-- the remaining content from the user's index.html (htmlFile) in the project root -->
 }
 
 // ── Output ───────────────────────────────────────────────────────────────────
 const outFolder = basePath ? path.join(deployFolder, basePath) : deployFolder;
 fs.mkdirSync(outFolder, { recursive: true });
 
-// Level 2: app index.html contains ALL assets
+// Level 2: app index.html contains ALL assets (gzip+base64)
 const allAssetsJson = JSON.stringify({ assets: compactAssets, mime: mimeTypes });
 const appDataSection = `<script type="application/json" id="${MARKER}">\n${allAssetsJson}\n</script>`;
-const appIndexHtml = generateAppIndexHtml(appDataSection);
+const appIndexHtml = generateAppIndexHtml("index.html", appDataSection);
 
 // Level 1: bootloader contains ONE file — the app index.html (gzip+base64)
 const appGz = zlib.gzipSync(Buffer.from(appIndexHtml, 'utf8'), { level: 9 });
@@ -240,7 +133,7 @@ const bootPayload = JSON.stringify({
     mime:   { 'index.html': 'text/html' }
 });
 const bootDataSection = `<script type="application/json" id="${MARKER}">\n${bootPayload}\n</script>`;
-const outputHtml = generateBootloader(basePrefix, bootDataSection);
+const outputHtml = generateBootloader("index.html", bootDataSection);
 
 // Copy the fixed sw.js from the source folder
 const swSrc = path.join(srcFolder, 'sw.js');
@@ -255,16 +148,13 @@ fs.writeFileSync(path.join(outFolder, 'index.html'), outputHtml, 'utf8');
 const swSize   = fs.statSync(path.join(outFolder, 'sw.js')).size;
 const htmlSize = Buffer.byteLength(outputHtml, 'utf8');
 console.log(`Bundled ${allFiles.length} files — json-in-html + dioxus SPA mode`);
-console.log(`  PWA: ${pwaShortName} (${pwaName}), theme: ${pwaThemeColor}`);
+console.log(`  PWA: ${pwaShortName} (${pwaName})`);
 console.log(`  Base path: ${basePath ? '/' + basePath + '/' : '/ (root)'}`);
 console.log(`  Raw assets: ${(totalRaw / 1024).toFixed(1)} KB`);
 console.log(`  Output sw.js: ${(swSize / 1024).toFixed(1)} KB (copied)`);
 console.log(`  Output index.html: ${(htmlSize / 1024).toFixed(1)} KB`);
 console.log(`  Compressed assets: ${(totalCompact / 1024).toFixed(1)} KB (${(100 * totalCompact / totalRaw).toFixed(0)}% of raw)`);
 console.log(`  Deploy folder: ${outFolder}/`);
-if (pwaManifestFile) {
-    console.log(`  PWA assets embedded: manifest + ${pwaIconFiles.length} icon(s) + favicon`);
-}
 console.log('');
 for (const relPath of allFiles) {
     const size = fs.statSync(path.join(srcFolder, relPath)).size;
