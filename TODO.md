@@ -1,11 +1,15 @@
 # todo:
 
 ## simple steps:
-- test, debug, develop = iterate ... up to the vision
+- move this version to the other three PWA repo', test it, feedback welcome
+
+## known issues:
+- warning: no cache in github deployment
+- warning: in chrome about a deprecated apple-mobile-... tag
+- small issue: first install refreshes two times
 
 ## the vision:
-- to reach a state, where no more code change in the sw.js needs, it changing only VERSION in index.html, because a needed change in the content and
-the changes happens only in index.html (and in the static files).
+- to reach a state, where only the version stamp change needs in the sw.js, it changing only index.html (also only a version change) and the static contents (the SPA environment - as usual, dioxus, react, HTML5 parcel, ...).
 
 # for bots: don't change the part above
 # for dev's:
@@ -14,17 +18,17 @@ the changes happens only in index.html (and in the static files).
 ## Architecture 
 - please refresh it after a successful test of a push. if the change fails - no a documentation needed here, it is enough the git for it
 
-The application targets to be a **PWA (Progressive Web App) only**
+The application targets to be a **PWA (Progressive Web App)**
 
 ```
 (root — static files and build tooling)
 ├── sw.js                    # Base Service Worker — offline caching, update detection
-├── manifest.json            # PWA manifest (name: "Istvan Finta - Profil", theme: #17a2b8)
+├── manifest.json            # PWA manifest (name: "sPWA", theme: #17a2b8)
 ├── index.html               # PWA meta tags, SW registration, update banner
 ├── favicon.ico              # Browser tab icon (32×32)
 ├── icon-192.png             # PWA icon 192×192 (maskable)
 ├── icon-512.png             # PWA icon 512×512 (maskable)
-├── bundle_sw.js             # Node.js bundling script — creates offline PWA deployment
+├── bundle.js                # Node.js bundling script — creates offline PWA deployment
 └── build.sh                 # Build pipeline: stamp CACHE_NAME → optional a build → copy statics → bundle
 ```
 
