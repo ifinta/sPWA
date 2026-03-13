@@ -9,7 +9,8 @@
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#17a2b8">
     
-    <!-- iOS PWA Support, it replaces the function of manifest file on iOS -->
+    <!-- iOS PWA Support, it replaces the function of manifest file on iOS 
+     (not to forget: apple-mobile-web-app-capable deprecated warning in chrome (?) ) -->
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="sPWA">
@@ -35,10 +36,46 @@
  border:none; border-radius:6px; background:#fff; color:#17a2b8; font-weight:bold;
  cursor:pointer;">Refresh</button>
     </div>
-<div>Version: 'sPWA-20260313-0912-d2d8694b'</div>
+<div>Version: 'sPWA-20260313-1002-fd9bb61d'</div>
     <div id="main"></div>
     <script>
-        if ('serviceWorker' in navigator) {
+        function tick() {
+            console.log("[App] tick");
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.ready.then(reg => reg.update());
+            }
+            // Wait for work to finish, then schedule the next one
+            setTimeout(tick, 10000);
+        }
+    </script>
+    <script>
+        if ( document.getElementById('spinner') && 'serviceWorker' in navigator) {
+            // bootloader logic: ensure SW is registered and controlling the page, then reload if needed
+            // Ensure trailing slash so the URL is within the SW scope
+            if (window.location.pathname.slice(-1) !== '/') {
+                window.location.replace(window.location.pathname + '/' + window.location.search + window.location.hash);
+            } else if (navigator.serviceWorker.controller) {
+                window.location.reload();
+            } else {
+                var reloading = false;
+                function doReload() {
+                    if (reloading) return;
+                    reloading = true;
+                    window.location.reload();
+                }
+
+                // Primary: listen for controllerchange event
+                navigator.serviceWorker.addEventListener('controllerchange', doReload);
+
+                // Fallback: poll every 100ms in case controllerchange was missed
+                setInterval(function () {
+                    if (navigator.serviceWorker.controller) doReload();
+                }, 100);
+
+                navigator.serviceWorker.register('${prefix}sw.js', { scope: '${prefix}', updateViaCache: 'none' });
+            }
+        // main index.html logic: check updates and show update banner if needed
+        } else if ('serviceWorker' in navigator) {
             var _swRefreshing = false;
             console.log('[App] serviceWorker in navigator');
 
@@ -84,21 +121,12 @@
             }).catch(function(err) {
                 console.log('[App] Service Worker registration failed:', err.message || err);
             });
+
+            // Start the loop
+            tick();
         } else {
-            console.log('[App] serviceWorker not in navigator:');
+            document.body.innerHTML = '<p>Service Workers are not supported in this browser.</p>';
         }
-
-        function tick() {
-            console.log("[App] tick");
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.ready.then(reg => reg.update());
-            }
-            // Wait for work to finish, then schedule the next one
-            setTimeout(tick, 10000);
-        }
-
-        // Start the loop
-        tick();
     </script>
 </body>
 </html>

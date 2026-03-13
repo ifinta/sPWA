@@ -128,7 +128,7 @@ function generateBootloader(htmlFile, dataSection) {
     }
     const bodyTag = bodyOpen[0];
     const bodyPos = html.indexOf(bodyTag) + bodyTag.length;
-    const spinner = '\n<div style="text-align:center"><div class="spinner" style="margin:0 auto 16px"></div><p>Loading app\u2026</p></div>';
+    const spinner = '\n<div style="text-align:center"><div id="spinner" class="spinner" style="margin:0 auto 16px"></div><p>Loading app\u2026</p></div>';
     html = html.slice(0, bodyPos) + spinner + '\n' + dataSection + html.slice(bodyPos);
 
     return html;
