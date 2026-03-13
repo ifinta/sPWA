@@ -29,11 +29,12 @@ sed -i "s|.*<div>Version:</div>.*|<div>Version: '${VERSION}'</div>|" index.html
 echo "Stamped index.html"
 
 # ── 3. Build ──────────────────────────────────────────────────────────────────
+OUT="dist"
+mkdir -p "${OUT}"
 echo "Running: ... implement the build process here ..."
-# for a static, simple, small HTML5 app you needs nothing here
+cp index.html "${OUT}/"
 
 # ── 4. Copy static assets into build output ───────────────────────────────────
-OUT="dist"
 echo "Copying static assets → ${OUT}/"
 mkdir -p "${OUT}"
 cp icon-192.png icon-512.png favicon.ico manifest.json sw.js "${OUT}/"

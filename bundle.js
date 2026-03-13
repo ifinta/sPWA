@@ -93,7 +93,7 @@ for (const relPath of allFiles) {
 // ── Marker used for JSON extraction ──────────────────────────────────────────
 const MARKER = '__EMBEDDED_ASSETS_START__';
 
-// ── generate HTML for app index.html (carries all assets)
+// ── generate HTML from user's index.html (carries all assets) in the first run
 function generateAppIndexHtml(htmlFile, dataSection) {
     const html = fs.readFileSync(path.join(srcFolder, htmlFile), 'utf8');
     const bodyClose = html.lastIndexOf('</body>');
@@ -104,9 +104,9 @@ function generateAppIndexHtml(htmlFile, dataSection) {
     return html.slice(0, bodyClose) + dataSection + '\n' + html.slice(bodyClose);
 }
 
-// ── generate Bootloader HTML
+// ── generate Bootloader HTML from dist/index.html (carries only that index.html as asset) in the second run
 function generateBootloader(htmlFile, dataSection) {
-    var html = fs.readFileSync(path.join(srcFolder, htmlFile), 'utf8');
+    var html = fs.readFileSync(path.join(srcFolder,htmlFile), 'utf8');
 
     // Replace <title>…</title> with loading title
     html = html.replace(/<title>[^<]*<\/title>/, '<title>Loading\u2026</title>');
@@ -165,7 +165,6 @@ fs.writeFileSync(path.join(outFolder, 'index.html'), outputHtml, 'utf8');
 const swSize   = fs.statSync(path.join(outFolder, 'sw.js')).size;
 const htmlSize = Buffer.byteLength(outputHtml, 'utf8');
 console.log(`Bundled ${allFiles.length} files — json-in-html + dioxus SPA mode`);
-console.log(`  PWA: ${pwaShortName} (${pwaName})`);
 console.log(`  Base path: ${basePath ? '/' + basePath + '/' : '/ (root)'}`);
 console.log(`  Raw assets: ${(totalRaw / 1024).toFixed(1)} KB`);
 console.log(`  Output sw.js: ${(swSize / 1024).toFixed(1)} KB (copied)`);
