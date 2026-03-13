@@ -47,3 +47,7 @@ echo "  Output: ${OUT}/"
 echo ""
 echo "Bundling for offline PWA deployment…"
 node bundle.js "${OUT}" deploy sPWA
+
+# ── 4. Copy manifest file and icons into deployment ───────────────────────────────────
+echo "Copying manifest file, icons → deploy/"
+cp icon-192.png icon-512.png favicon.ico manifest.json deploy/
