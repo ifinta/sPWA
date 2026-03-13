@@ -1,7 +1,7 @@
 // Change it! No other change in this file is a need.
 var APP_NAME = 'sPWA';
 // The build.sh replaces it with a real APP_VERSION string...
-var APP_VERSION = 'sPWA-20260313-1030-342ee0f4';
+var APP_VERSION = 'sPWA-20260313-1052-8efbf181';
 // Cache version — it is only changes, if a need.
 const CACHE_NAME = APP_VERSION+'-SW-v0.10';
 var __BASE_PREFIX = '/'+APP_NAME+'/';

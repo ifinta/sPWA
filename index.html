@@ -36,13 +36,13 @@
  border:none; border-radius:6px; background:#fff; color:#17a2b8; font-weight:bold;
  cursor:pointer;">Refresh</button>
     </div>
-<div>Version: 'sPWA-20260313-1030-342ee0f4'</div>
+<div>Version: 'sPWA-20260313-1052-8efbf181'</div>
     <div id="main"></div>
     <script>
         if ( document.getElementById('spinner') && 'serviceWorker' in navigator) {
             // bootloader logic: ensure SW is registered and controlling the page, then reload if needed
             if ('serviceWorker' in navigator) {
-                function() hardReload {
+                function() hardReload() {
                     if (navigator.serviceWorker.controller) doReload();
 
                     // Wait for work to finish, then schedule the next one
