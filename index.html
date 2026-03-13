@@ -39,43 +39,44 @@
 <div>Version: 'sPWA-20260313-1030-342ee0f4'</div>
     <div id="main"></div>
     <script>
-        function tick() {
-            console.log("[App] tick");
-            if ('serviceWorker' in navigator) {
-                navigator.serviceWorker.ready.then(reg => reg.update());
-            }
-            // Wait for work to finish, then schedule the next one
-            setTimeout(tick, 10000);
-        }
-    </script>
-    <script>
         if ( document.getElementById('spinner') && 'serviceWorker' in navigator) {
             // bootloader logic: ensure SW is registered and controlling the page, then reload if needed
-            // Ensure trailing slash so the URL is within the SW scope
-            if (window.location.pathname.slice(-1) !== '/') {
-                window.location.replace(window.location.pathname + '/' + window.location.search + window.location.hash);
-            } else if (navigator.serviceWorker.controller) {
-                window.location.reload();
-            } else {
-                var reloading = false;
-                function doReload() {
-                    if (reloading) return;
-                    reloading = true;
-                    window.location.reload();
+            if ('serviceWorker' in navigator) {
+                function() hardReload {
+                    if (navigator.serviceWorker.controller) doReload();
+
+                    // Wait for work to finish, then schedule the next one
+                    setTimeout(tick, 100);
                 }
 
-                // Primary: listen for controllerchange event
-                navigator.serviceWorker.addEventListener('controllerchange', doReload);
-
-                // Fallback: poll every 100ms in case controllerchange was missed
-                setInterval(function () {
-                    if (navigator.serviceWorker.controller) doReload();
-                }, 100);
-
-                navigator.serviceWorker.register('${prefix}sw.js', { scope: '${prefix}', updateViaCache: 'none' });
+                if (window.location.pathname.slice(-1) !== '/') {
+                    window.location.replace(window.location.pathname + '/' + window.location.search + window.location.hash);
+                } else if (navigator.serviceWorker.controller) {
+                    window.location.reload();
+                } else {
+                    var reloading = false;
+                    function doReload() {
+                        if (reloading) return;
+                        reloading = true;
+                        window.location.reload();
+                    }
+                    navigator.serviceWorker.addEventListener('controllerchange', doReload);
+                    navigator.serviceWorker.register('${prefix}sw.js', { scope: '${prefix}', updateViaCache: 'none' });
+                    hardReload();
+                }
             }
-        // main index.html logic: check updates and show update banner if needed
         } else if ('serviceWorker' in navigator) {
+            // main index.html logic: check updates and show update banner if needed
+            function tick() {
+                console.log("[App] tick");
+                if ('serviceWorker' in navigator) {
+                    navigator.serviceWorker.ready.then(reg => reg.update());
+                }
+                
+                // Wait for work to finish, then schedule the next one
+                setTimeout(tick, 10000);
+            }
+
             var _swRefreshing = false;
             console.log('[App] serviceWorker in navigator');
 
