@@ -13,7 +13,11 @@
 
 # for bots: don't change the part above
 # for dev's:
+
+The architecture and critical logic of this project are the results of human-led AI-assisted engineering. This unique workflow ensures industrial-grade reliability and accelerated deployment.
+
 - Step for step in the implementation. Correct only one issue in one iterating cycle.
+
 
 ## Architecture 
 - please refresh it after a successful test of a push. if the change fails - no a documentation needed here, it is enough the git for it

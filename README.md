@@ -2,6 +2,8 @@
 
 A simple Progressive Web Application
 
+The architecture and critical logic of this project are the results of human-led AI-assisted engineering. This unique workflow ensures industrial-grade reliability and accelerated deployment.
+
 ## Installation
 
 ### iOS
