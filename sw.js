@@ -1,32 +1,77 @@
 // Change this two rows! No other change in this file is a need.
 var MESSAGE_PREFIX = 'sPWA';
 var __BASE_PREFIX = '/sPWA/';
+var APP_NAME = 'sPWA';
 // The build.sh replaces it with a real APP_VERSION string...
 var APP_VERSION = 'version';
 // Cache version — it is only changes, if a need.
-const CACHE_NAME = APP_VERSION+'-SW-v0.11';
+const CACHE_NAME = APP_VERSION+'-SW-v0.12';
 
 function _ts() {
     const d = new Date();
-    return d.toLocaleTimeString('en-GB', { hour12: false }) + '.' +
-    String(d.getMilliseconds()).padStart(3, '0');
+    return d.getFullYear()
+        + '-' + String(d.getMonth() + 1).padStart(2, '0')
+        + '-' + String(d.getDate()).padStart(2, '0')
+        + ' ' + String(d.getHours()).padStart(2, '0')
+        + ':' + String(d.getMinutes()).padStart(2, '0')
+        + ':' + String(d.getSeconds()).padStart(2, '0')
+        + '.' + String(d.getMilliseconds()).padStart(3, '0');
 }
 
+// ── SW-side log ring buffer ──────────────────────────────────────────────────
+// Declared BEFORE LOG/ERR so the top-level LOG('Script evaluated') calls below
+// have a valid buffer to push into. With `var` hoisting, __swLogBuffer would be
+// `undefined` at top-level LOG time, which threw TypeError during SW script
+// evaluation and aborted the worker.
+// Ring size — see log_bridge.template.js for client-side MEMORY_MAX / MAX_DB_ENTRIES.
+var __SW_LOG_MAX = 1000;
+var __swLogBuffer = [];
+
+function _swLogPush(text) {
+    __swLogBuffer.push(text);
+    if (__swLogBuffer.length > __SW_LOG_MAX) __swLogBuffer.shift();
+    // Push to all currently open clients
+    self.clients.matchAll({ type: 'window' }).then(function(cls) {
+        cls.forEach(function(c) {
+            c.postMessage({ type: '__' + MESSAGE_PREFIX + '_SW_LOG', text: text });
+        });
+    });
+}
+
+// Grep-friendly line format: YYYY-MM-DD HH:MM:SS.MMM APP:<app> LL:SW <text>
 const LOG = (...args) => {
     const text = args.map(a => typeof a === 'string' ? a : JSON.stringify(a)).join(' ');
-    const entry = _ts() + ' ' + CACHE_NAME + ' [SW] ' + text;
+    const entry = _ts() + ' APP:' + APP_NAME + ' LL:SW ' + text;
     console.log(`[SW ${CACHE_NAME}]`, ...args);
+    _swLogPush(entry);
 };
 
 const ERR = (...args) => {
     const text = args.map(a => typeof a === 'string' ? a : JSON.stringify(a)).join(' ');
-    const entry = _ts() + ' ' + CACHE_NAME + ' [SW ERR] ' + text;
+    const entry = _ts() + ' APP:' + APP_NAME + ' LL:SWE ' + text;
     console.error(`[SW ${CACHE_NAME}]`, ...args);
+    _swLogPush(entry);
 };
 
 LOG('Script evaluated');
 LOG('Base prefix:', __BASE_PREFIX);
 LOG('Cache name:', CACHE_NAME);
+
+// Legacy aliases (kept for backward compat with earlier handler code).
+const LOG2 = function(...args) { LOG(...args); };
+const ERR2 = function(...args) { ERR(...args); };
+
+// Handle messages from clients (GET_LOGS, CLEAR_LOGS)
+self.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'GET_LOGS') {
+        var port = event.ports && event.ports[0];
+        if (port) {
+            port.postMessage({ logs: __swLogBuffer.slice() });
+        }
+    } else if (event.data && event.data.type === 'CLEAR_LOGS') {
+        __swLogBuffer.length = 0;
+    }
+});
 
 // ── Asset loading infrastructure ─────────────────────────────────────────────
 
