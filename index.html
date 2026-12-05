@@ -39,26 +39,33 @@
  border:none; border-radius:6px; background:#fff; color:#17a2b8; font-weight:bold;
  cursor:pointer;">Refresh</button>
     </div>
-<div>Version: 'sPWA-20260313-1141-56451756'</div>
 
-    <!-- Hints modal: shown after Refresh. Add new hints to #hints-content (newest first). -->
-    <div id="hints-modal" style="display:none; position:fixed; inset:0; z-index:99999;
+    <!-- Hints modal shown before refresh -->
+    <div id="hints-modal" style="display:none; position:fixed; inset:0; z-index:99000;
  background:rgba(0,0,0,0.5); font-family:sans-serif;">
         <div style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
  background:#fff; border-radius:12px; padding:28px 32px; max-width:420px; width:90%;
  box-shadow:0 8px 32px rgba(0,0,0,0.25); color:#333; line-height:1.6;">
             <h3 style="margin:0 0 14px; color:#17a2b8;">What's new</h3>
             <div id="hints-content" style="max-height:60vh; overflow-y:auto;">
-                Hello.
-                <br/><br/>
-                <!-- Add new hints at the TOP. Each <div class="hint"> needs a UTC data-version (YYYY-MM-DDTHH:MMZ). -->
+                <!-- Add new hints at the TOP. Each hint needs a data-version UTC date string (YYYY-MM-DDTHH:MMZ). --> 
+                I greet everybody.
+                <br/>
+                <br/>
                 <div class="hint" data-version="2026-05-09T00:00Z">
                     <b style="color:#888; font-size:0.85em;">2026-05-09 00:00 UTC</b><br>
                     From today here will be you informed about the last important changes.
                 </div>
+                <div class="hint" data-version="2026-12-05T10:50Z">
+                    <b style="color:#888; font-size:0.85em;">2026-12-05 10:50 UTC</b><br>
+                    Service worker, build process lesson learned...
+                    <ul style="margin:6px 0; padding-left:20px; font-size:0.95em;">
+                    <li>Some correction was made in the sPWA Interface. New 404 error handling. bundle.js generate the script into index.html also. sw.js corrected, not yet tested fully.</li>
+                    </ul>
+                </div>
                 <br/>
                 Have a nice day!<br/>
-                ifinta from Europe
+                ifinta from Europe, 2026-12-05
             </div>
             <div style="text-align:right; margin-top:18px;">
                 <button id="hints-refresh-btn" style="padding:10px 28px; font-size:1rem;
@@ -67,123 +74,6 @@
             </div>
         </div>
     </div>
-
     <div id="main"></div>
-    <script>
-        if ( document.getElementById('spinner') && 'serviceWorker' in navigator) {
-            // bootloader logic: ensure SW is registered and controlling the page, then reload if needed
-            if ('serviceWorker' in navigator) {
-                function hardReload() {
-                     if (navigator.serviceWorker.controller) doReload();
-                
-                     // Wait for work to finish, then schedule the next one
-                     setTimeout(tick, 100);
-                }
-
-                if (window.location.pathname.slice(-1) !== '/') {
-                     window.location.replace(window.location.pathname + '/' + window.location.search + window.location.hash);
-                } else if (navigator.serviceWorker.controller) {
-                    window.location.reload();
-                } else {
-                    var reloading = false;
-                    function doReload() {
-                        if (reloading) return;
-                        reloading = true;
-                        window.location.reload();
-                    }
-                    navigator.serviceWorker.addEventListener('controllerchange', doReload);
-                    navigator.serviceWorker.register('sw.js', { scope: '/sPWA/', updateViaCache: 'none' });
-                    hardReload();
-                }
-            }
-        } else if ('serviceWorker' in navigator) {
-            // main index.html logic: check updates and show update banner if needed
-            function tick() {
-                console.log("[App] tick");
-                if ('serviceWorker' in navigator) {
-                    navigator.serviceWorker.ready.then(reg => reg.update());
-                }
-                
-                // Wait for work to finish, then schedule the next one
-                setTimeout(tick, 10000);
-            }
-
-            var _swRefreshing = false;
-            console.log('[App] serviceWorker in navigator');
-
-            // Show the update banner with a manual Refresh button
-            function _showRefreshBanner() {
-                if (_swRefreshing) return;
-                _swRefreshing = true;
-                var banner = document.getElementById('sw-update-banner');
-                if (banner) banner.style.display = 'block';
-                else console.log('[App] no sw-update-banner');
-            }
-
-            // Wire up the Refresh button — set hints flag and reload
-            document.getElementById('sw-refresh-btn').addEventListener('click', function() {
-                console.log('[App] setting hints flag and reloading...');
-                localStorage.setItem('sPWA_show_hints', '1');
-                window.location.reload();
-            });
-
-            // Listen for update signal from the Service Worker
-            navigator.serviceWorker.addEventListener('message', function(event) {
-                if (event.data?.type === '__ZSOZSO_SW_UPDATED') {
-                    console.log('[App] update signal — showing Refresh banner');
-                    _showRefreshBanner();
-                }
-            });
-
-            //  When a new Service Worker takes control, show the Refresh banner
-            //  instead of auto-reloading (which can white-screen on PWA).
-            navigator.serviceWorker.addEventListener('controllerchange', function() {
-                console.log('[App] new Service Worker took control — showing Refresh banner');
-                _showRefreshBanner();
-            });
-
-            // Register (not re-register) the SW.
-            // updateViaCache:'none' ensures the browser always fetches sw.js
-            // from the network, bypassing any HTTP cache or file lock.
-            navigator.serviceWorker.register('sw.js', {
-                scope: '/sPWA/',
-                updateViaCache: 'none'
-            }).then(function(reg) {
-                console.log('[App] Service Worker registered, scope:', reg.scope);
-            }).catch(function(err) {
-                console.log('[App] Service Worker registration failed:', err.message || err);
-            });
-
-            // Start the loop
-            tick();
-
-            // After reload: if Refresh was clicked, show the hints modal
-            if (localStorage.getItem('sPWA_show_hints') === '1') {
-                localStorage.removeItem('sPWA_show_hints');
-                var lastSeen = localStorage.getItem('sPWA_hints_seen') || '1970-01-01T00:00';
-                var hints = document.querySelectorAll('#hints-content .hint');
-                var hasNew = false;
-                var newest = lastSeen;
-                hints.forEach(function(el) {
-                    var v = el.getAttribute('data-version') || '';
-                    if (v > lastSeen) {
-                        hasNew = true;
-                        if (v > newest) newest = v;
-                    } else {
-                        el.style.display = 'none';
-                    }
-                });
-                if (hasNew) {
-                    document.getElementById('hints-modal').style.display = 'block';
-                    document.getElementById('hints-refresh-btn').addEventListener('click', function() {
-                        localStorage.setItem('sPWA_hints_seen', newest);
-                        document.getElementById('hints-modal').style.display = 'none';
-                    });
-                }
-            }
-        } else {
-            document.body.innerHTML = '<p>Service Workers are not supported in this browser.</p>';
-        }
-    </script>
-</body>
+  </body>
 </html>
