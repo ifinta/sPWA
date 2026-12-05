@@ -53,6 +53,7 @@ cp index.html sw.js manifest.json log_bridge.js \
 sed -i "s|.*var APP_VERSION =.*|var APP_VERSION = '${APP_VERSION}';|" "${DIST_DIR}/sw.js"
 echo "Stamped ${DIST_DIR}/sw.js"
 
+sed -i "s|<div>Version:.*|<div>Version: '${APP_VERSION}'</div>|" "${DIST_DIR}/index.html"
 sed -i "s|window.__APP_VERSION = '[^']*'|window.__APP_VERSION = '${APP_VERSION}'|" "${DIST_DIR}/index.html"
 echo "Stamped ${DIST_DIR}/index.html"
 
