@@ -23,6 +23,7 @@
     <!-- include here such js, ... files, which needed for the project -->
 
     <!-- In-app log ring buffer (must load before any console.log calls) -->
+    <script>window.__LOG_CONFIG = { appName: 'sPWA', swLogEvent: '__SPWA_SW_LOG', windowLogApi: '__spwa_log', filenamePrefix: 'sPWA-log-' };</script>
     <script src="log_bridge.js"></script>
 
     <!-- not to forget, the preload included here for this files because tests in profil repo

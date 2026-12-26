@@ -28,11 +28,12 @@ The application targets to be a **PWA (Progressive Web App)**
 (root — static files and build tooling)
 ├── sw.js                    # Base Service Worker — offline caching, update detection
 ├── manifest.json            # PWA manifest (name: "sPWA", theme: #17a2b8)
-├── index.html               # PWA meta tags, SW registration, update banner
+├── index.html               # PWA meta tags, window.__LOG_CONFIG, SW registration, update banner
+├── log_bridge.js            # Direct copy from js-common (window.__spwa_log, exportAllLogs/importLogs/deleteLogsByIds)
 ├── favicon.ico              # Browser tab icon (32×32)
 ├── icon-192.png             # PWA icon 192×192 (maskable)
 ├── icon-512.png             # PWA icon 512×512 (maskable)
-├── bundle.js                # Node.js bundling script — creates offline PWA deployment
+├── bundle.js                # Direct copy from js-common — creates offline PWA deployment
 └── build.sh                 # Build pipeline: stamp CACHE_NAME → optional a build → copy statics → bundle
 ```
 
@@ -58,7 +59,7 @@ The application targets to be a **PWA (Progressive Web App)**
 ```bash
 # Clone the repository
 git clone https://github.com/ifinta/sPWA.git
-cd profil
+cd sPWA
 
 # change the content ...
 

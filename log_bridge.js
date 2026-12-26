@@ -1,9 +1,15 @@
 // Shared IndexedDB-backed log ring for all same-origin PWA apps.
 (function() {
-    const APP_NAME = 'sPWA';
-    const SW_LOG_EVENT = '__ZSOZSO_SPWA_SW_LOG';
-    const WINDOW_LOG_API = '__sPWA_log';
-    const LOG_FILENAME_PREFIX = 'sPWA-log-';
+    const cfg = (typeof window !== 'undefined' && window.__LOG_CONFIG && typeof window.__LOG_CONFIG === 'object')
+        ? window.__LOG_CONFIG
+        : {};
+    const APP_NAME = (cfg.appName && String(cfg.appName)) || 'app';
+    const SW_LOG_EVENT = (cfg.swLogEvent && String(cfg.swLogEvent))
+        || ('__' + APP_NAME.toUpperCase().replace(/[^A-Z0-9]+/g, '_') + '_SW_LOG');
+    const WINDOW_LOG_API = (cfg.windowLogApi && String(cfg.windowLogApi))
+        || ('__' + APP_NAME.toLowerCase().replace(/[^a-z0-9]+/g, '_') + '_log');
+    const LOG_FILENAME_PREFIX = (cfg.filenamePrefix && String(cfg.filenamePrefix))
+        || (APP_NAME + '-log-');
 
     // ── Ring-size config (keep in sync with sw.template.js __SW_LOG_MAX) ──
     // MEMORY_MAX      — client-side in-memory buffer (fast path for get())
@@ -202,7 +208,8 @@
         origErr.apply(console, arguments);
     };
 
-    function pullSwLogs() {
+    function pullSwLogs(timeoutMs) {
+        const waitMs = (typeof timeoutMs === 'number' && timeoutMs > 0) ? timeoutMs : 1500;
         if (!navigator.serviceWorker || !navigator.serviceWorker.controller) {
             return Promise.resolve();
         }
@@ -221,7 +228,7 @@
                 };
                 navigator.serviceWorker.controller.postMessage({ type: 'GET_LOGS' }, [ch.port2]);
                 // Safety: if SW never answers, don't hang reads.
-                setTimeout(done, 1500);
+                setTimeout(done, waitMs);
             } catch (_) { done(); }
         });
     }
@@ -264,6 +271,114 @@
         }
     }
 
+    // ── Cross-app WebRTC Log Sync helpers (IndexedDB) ──
+
+    function entryDedupKey(entry) {
+        return String(entry.time || 0)
+            + '\0' + String(entry.app || '')
+            + '\0' + String(entry.line || '');
+    }
+
+    async function exportAllLogs(swTimeoutMs) {
+        await pullSwLogs(swTimeoutMs);
+        try {
+            const db = await openDb();
+            const entries = await new Promise(function(resolve, reject) {
+                const tx = db.transaction(STORE, 'readonly');
+                const req = tx.objectStore(STORE).getAll();
+                req.onsuccess = function() {
+                    const rows = Array.isArray(req.result) ? req.result : [];
+                    rows.sort(function(a, b) {
+                        const at = typeof a.time === 'number' ? a.time : 0;
+                        const bt = typeof b.time === 'number' ? b.time : 0;
+                        if (at !== bt) return at - bt;
+                        const aid = typeof a.id === 'number' ? a.id : 0;
+                        const bid = typeof b.id === 'number' ? b.id : 0;
+                        return aid - bid;
+                    });
+                    resolve(rows.map(function(r) {
+                        return {
+                            id: r.id,
+                            app: r.app || '',
+                            level: r.level || 'LOG',
+                            line: String(r.line || ''),
+                            time: typeof r.time === 'number' ? r.time : 0,
+                        };
+                    }));
+                };
+                req.onerror = function() { reject(req.error); };
+            });
+            return { appName: APP_NAME, entries: entries };
+        } catch (_) {
+            return { appName: APP_NAME, entries: [] };
+        }
+    }
+
+    async function importLogs(entries) {
+        if (!Array.isArray(entries) || entries.length === 0) return 0;
+        try {
+            const db = await openDb();
+            const inserted = await new Promise(function(resolve, reject) {
+                const tx = db.transaction(STORE, 'readwrite');
+                const os = tx.objectStore(STORE);
+                const getAllReq = os.getAll();
+                let count = 0;
+
+                getAllReq.onsuccess = function() {
+                    const existing = Array.isArray(getAllReq.result) ? getAllReq.result : [];
+                    const seen = new Set();
+                    for (let i = 0; i < existing.length; i++) {
+                        seen.add(entryDedupKey(existing[i]));
+                    }
+                    for (let i = 0; i < entries.length; i++) {
+                        const e = entries[i];
+                        if (!e || typeof e !== 'object') continue;
+                        const normalized = {
+                            app: String(e.app || ''),
+                            level: String(e.level || 'LOG'),
+                            line: String(e.line || ''),
+                            time: typeof e.time === 'number' ? e.time : 0,
+                        };
+                        const key = entryDedupKey(normalized);
+                        if (seen.has(key)) continue;
+                        seen.add(key);
+                        os.add(normalized);
+                        count += 1;
+                    }
+                };
+                getAllReq.onerror = function() { reject(getAllReq.error); };
+                tx.oncomplete = function() { resolve(count); };
+                tx.onerror = function() { reject(tx.error); };
+            });
+            trimDbIfNeeded();
+            return inserted;
+        } catch (_) {
+            return 0;
+        }
+    }
+
+    async function deleteLogsByIds(ids) {
+        if (!Array.isArray(ids) || ids.length === 0) return 0;
+        try {
+            const db = await openDb();
+            return await new Promise(function(resolve, reject) {
+                let queued = 0;
+                const tx = db.transaction(STORE, 'readwrite');
+                const os = tx.objectStore(STORE);
+                for (let i = 0; i < ids.length; i++) {
+                    const id = ids[i];
+                    if (id === null || id === undefined) continue;
+                    os.delete(id);
+                    queued += 1;
+                }
+                tx.oncomplete = function() { resolve(queued); };
+                tx.onerror = function() { reject(tx.error); };
+            });
+        } catch (_) {
+            return 0;
+        }
+    }
+
     const versionRe = new RegExp('\\b(' + escapeRegex(APP_NAME) + '-[\\w.-]+)\\b');
 
     window[WINDOW_LOG_API] = {
@@ -288,6 +403,15 @@
         },
         save: function() {
             return saveLogs();
+        },
+        exportAllLogs: function(swTimeoutMs) {
+            return exportAllLogs(swTimeoutMs);
+        },
+        importLogs: function(entries) {
+            return importLogs(entries);
+        },
+        deleteLogsByIds: function(ids) {
+            return deleteLogsByIds(ids);
         },
         version: function() {
             for (let i = buffer.length - 1; i >= 0; i--) {

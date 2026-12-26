@@ -20,6 +20,12 @@ The architecture and critical logic of this project are the results of human-led
 - Select "Add to Home screen" or "Install app"
 - The App Icon will be reachable on the Home Screen, the App gets the latest version of the code automatically
 
+## Shared Logging & Build Tooling
+
+- `log_bridge.js` and `bundle.js` are direct copies from [`js-common`](https://github.com/ifinta/js-common) (kept lean without pulling unused `webrtc_bridge.js` / `zxing_reader.wasm` subtrees).
+- `index.html` defines `window.__LOG_CONFIG` (`{ appName: 'sPWA', swLogEvent: '__SPWA_SW_LOG', windowLogApi: '__spwa_log', filenamePrefix: 'sPWA-log-' }`) right before loading `log_bridge.js`.
+- `window.__spwa_log` exposes the IndexedDB-backed ring buffer API (`zsozso_logs`): `get()`, `get_all()`, `count()`, `clear()`, `save()`, `version()`, `exportAllLogs(swTimeoutMs)`, `importLogs(entries)`, and `deleteLogsByIds(ids)`.
+
 ## Build & Deployment
 
 The app targeting to be an offline PWA.
