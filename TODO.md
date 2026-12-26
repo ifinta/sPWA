@@ -26,15 +26,14 @@ The application targets to be a **PWA (Progressive Web App)**
 
 ```
 (root — static files and build tooling)
-├── sw.js                    # Base Service Worker — offline caching, update detection
 ├── manifest.json            # PWA manifest (name: "sPWA", theme: #17a2b8)
-├── index.html               # PWA meta tags, window.__LOG_CONFIG, SW registration, update banner
+├── index.html               # Source app HTML: PWA meta tags, window.__LOG_CONFIG, update banner, hints modal
 ├── log_bridge.js            # Direct copy from js-common (window.__spwa_log, exportAllLogs/importLogs/deleteLogsByIds)
 ├── favicon.ico              # Browser tab icon (32×32)
 ├── icon-192.png             # PWA icon 192×192 (maskable)
 ├── icon-512.png             # PWA icon 512×512 (maskable)
-├── bundle.js                # Direct copy from js-common — creates offline PWA deployment
-└── build.sh                 # Build pipeline: stamp CACHE_NAME → optional a build → copy statics → bundle
+├── bundle.js                # 3-file bootloader bundler — generates index.html (bootloader), app.html, and sw.js
+└── build.sh                 # Build pipeline: generate APP_VERSION → (optional dx build) → stage → stamp → bundle
 ```
 
 ### Dependencies
@@ -67,7 +66,7 @@ cd sPWA
 ./build.sh
 # Output:
 #   dist/sPWA/ — the build output with needed static files in it
-#   deploy/sPWA/ — bundled offline deployment (an index.html + sw.js only - both changed, to contains the other static files)
+#   deploy/sPWA/ — bundled offline deployment (index.html bootloader, app.html embedded app, generated sw.js)
 
 # Serve locally:
 npx serve deploy/ -l 8080

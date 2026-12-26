@@ -2,9 +2,10 @@
 # build.sh — build the app and create deployment bundle
 #
 # Pipeline:
-#   1. Stage output into dist/ (preserves manually-added files like gun.js)
-#   2. Stamp a fresh APP_VERSION into dist/<app>/sw.js and dist/<app>/index.html
-#   3. Run bundle.js to create the deployment in deploy/<prefix>/
+#   1. (Optional) Run `dx build --release --platform web --features web` (commented out — no Rust crate yet)
+#   2. Stage static assets into dist/<prefix>/
+#   3. Stamp a fresh APP_VERSION into dist/<prefix>/index.html
+#   4. Run bundle.js to generate the 3-file deployment (index.html bootloader, app.html, sw.js) in deploy/<prefix>/
 #
 # Usage:
 #   ./build.sh          — build + bundle for live server
@@ -37,33 +38,40 @@ fi
 echo "APP_VERSION → ${APP_VERSION}"
 $DRY && exit 0
 
-# ── 2. Stage to dist ───────────────────────────────────────────────────
+# ── 2. Build (disabled — sPWA has no Rust/Dioxus crate yet) ──────────────────
+# echo "Running: dx build --release --platform web --features web"
+# dx build --release --platform web --features web
+
+# ── 3. Stage to dist ──────────────────────────────────────────────────────────
 DIST_DIR="dist/${PREFIX}"
 
 echo "Staging static assets → ${DIST_DIR}/"
 rm -rf "${DIST_DIR}"
 mkdir -p "${DIST_DIR}"
 
-# Copy root static assets into dist (no Rust build step — sPWA is pure HTML+JS)
-cp index.html sw.js manifest.json log_bridge.js \
-   favicon.ico icon-192.png icon-512.png \
+# When enabling a Dioxus build above, copy its output here first:
+# DX_OUT="target/dx/${APP_NAME}/release/web/public"
+# rm -rf "${DIST_DIR}/assets"
+# mkdir -p "${DIST_DIR}/assets"
+# cp -r "${DX_OUT}/." "${DIST_DIR}/"
+# rm -rf "${DX_OUT}"
+
+# Copy root static assets into dist (sw.js is generated dynamically by bundle.js)
+cp index.html manifest.json favicon.ico icon-192.png icon-512.png log_bridge.js \
    "${DIST_DIR}/"
 
-# ── 4. Stamp CACHE_NAME ──────────────────────────────────────────────────────
-sed -i "s|.*var APP_VERSION =.*|var APP_VERSION = '${APP_VERSION}';|" "${DIST_DIR}/sw.js"
-echo "Stamped ${DIST_DIR}/sw.js"
-
+# ── 4. Stamp APP_VERSION ──────────────────────────────────────────────────────
 sed -i "s|<div>Version:.*|<div>Version: '${APP_VERSION}'</div>|" "${DIST_DIR}/index.html"
 sed -i "s|window.__APP_VERSION = '[^']*'|window.__APP_VERSION = '${APP_VERSION}'|" "${DIST_DIR}/index.html"
 echo "Stamped ${DIST_DIR}/index.html"
 
-# ── 4. Bundle for deployment ─────────────────────────────────────────────────
-echo "Running: node bundle.js ${DIST_DIR} deploy ${PREFIX}"
-node bundle.js "${DIST_DIR}" deploy "${PREFIX}"
+# ── 5. Bundle for deployment ─────────────────────────────────────────────────
+echo "Running: node bundle.js ${DIST_DIR} deploy ${PREFIX} ${APP_VERSION}"
+node bundle.js "${DIST_DIR}" deploy "${PREFIX}" "${APP_VERSION}"
 
 echo ""
 echo "Copying icons and manifest file to deploy folder"
-cp manifest.json favicon.ico icon-192.png "deploy/${PREFIX}/"
+cp manifest.json favicon.ico icon-192.png icon-512.png "deploy/${PREFIX}/"
 
 echo ""
 echo "✓ Build complete — APP_VERSION: ${APP_VERSION}"

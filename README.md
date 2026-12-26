@@ -22,7 +22,8 @@ The architecture and critical logic of this project are the results of human-led
 
 ## Shared Logging & Build Tooling
 
-- `log_bridge.js` and `bundle.js` are direct copies from [`js-common`](https://github.com/ifinta/js-common) (kept lean without pulling unused `webrtc_bridge.js` / `zxing_reader.wasm` subtrees).
+- `log_bridge.js` is a direct copy from [`js-common`](https://github.com/ifinta/js-common) (kept lean without pulling unused `webrtc_bridge.js` / `zxing_reader.wasm` subtrees).
+- `bundle.js` implements the 3-file bootloader pipeline (adapted from [`profil`](https://github.com/ifinta/profil)): it generates `index.html` (bootloader), `app.html` (app with embedded gzip+base64 assets), and `sw.js` dynamically from `<app-version>`.
 - `index.html` defines `window.__LOG_CONFIG` (`{ appName: 'sPWA', swLogEvent: '__SPWA_SW_LOG', windowLogApi: '__spwa_log', filenamePrefix: 'sPWA-log-' }`) right before loading `log_bridge.js`.
 - `window.__spwa_log` exposes the IndexedDB-backed ring buffer API (`zsozso_logs`): `get()`, `get_all()`, `count()`, `clear()`, `save()`, `version()`, `exportAllLogs(swTimeoutMs)`, `importLogs(entries)`, and `deleteLogsByIds(ids)`.
 
@@ -30,10 +31,7 @@ The architecture and critical logic of this project are the results of human-led
 
 The app targeting to be an offline PWA.
 
-`build.sh` compiles the app, then `bundle.js` compresses everything into a
-self-contained deployment with just `index.html` and `sw.js`. All assets are
-embedded inside the index.html — the app works fully offline from the first
-visit.
+`build.sh` stages the static assets (with the Rust/`dx build` step commented out until a crate is added), stamps `APP_VERSION`, and invokes `node bundle.js dist/sPWA deploy sPWA <APP_VERSION>` to produce a 3-file self-contained deployment: `index.html` (bootloader), `app.html` (compressed embedded app), and dynamically generated `sw.js`. There is no static `sw.js` in the repo root.
 
 ```bash
 # Prerequisites: Node.js >= 24
