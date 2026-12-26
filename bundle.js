@@ -3,7 +3,7 @@
  * bundle.js — Bundle all build assets into app.html with a dynamic service-worker deployment.
  *             Saves the embedded app as app.html, a bootloader index.html, and a generated sw.js.
  *
- * Usage:  node bundle.js <source-folder> <deploy-folder> <base-path> <app-version>
+ * Usage:  node bundle.js <source-folder> <deploy-folder> <base-path> <app-version> [message-prefix]
  */
 
 const fs   = require('fs');
@@ -14,12 +14,13 @@ const zlib = require('zlib');
 const srcFolder    = process.argv[2];
 const deployFolder = process.argv[3];
 const basePath     = (process.argv[4] || '').replace(/^\/|\/$/g, '');
-const appVersion = process.argv[5];
+const appVersion   = process.argv[5];
+const customMsgPrefix = process.argv[6];
 const appName    = basePath;
 const basePrefix = basePath ? `/${basePath}/` : '/';
 
 if (!srcFolder || !deployFolder || !appVersion) {
-    console.error('Usage: node bundle.js <source-folder> <deploy-folder> <base-path> <app-version>');
+    console.error('Usage: node bundle.js <source-folder> <deploy-folder> <base-path> <app-version> [message-prefix]');
     process.exit(1);
 }
 
@@ -326,8 +327,8 @@ border: 1px solid #dc3545; border-radius: 6px; color: #dc3545; font-size: 0.85re
 `;}
 
 // ── Service Worker (sw.js) dinamikus generálása ──────────────────────────────
-function generateSwJs(appName, basePrefix, version) {
-    const msgPrefix = appName.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+function generateSwJs(appName, basePrefix, version, customMsgPrefix) {
+    const msgPrefix = customMsgPrefix || appName.toUpperCase().replace(/[^A-Z0-9]/g, '_');
 
     return `// Generated file. If you change it, it will be overwritten by the next deployed one...
 var MESSAGE_PREFIX = ${JSON.stringify(msgPrefix)};
@@ -700,7 +701,7 @@ self.addEventListener('fetch', function(event) {
 
 const bootloaderHtml = generateBootloaderHtml(appName, basePrefix);
 const appHtml        = generateAppIndexHtml("index.html", appDataSection, swBootstrapScript);
-const swJsContent    = generateSwJs(appName, basePrefix, appVersion);
+const swJsContent    = generateSwJs(appName, basePrefix, appVersion, customMsgPrefix);
 
 fs.writeFileSync(path.join(outFolder, 'index.html'), bootloaderHtml, 'utf8');
 fs.writeFileSync(path.join(outFolder, 'app.html'), appHtml, 'utf8');
