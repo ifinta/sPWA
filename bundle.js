@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * bundle.js — Bundle all build assets into app.html with a dynamic service-worker deployment.
- *             Saves the embedded app as app.html, a bootloader index.html, and a generated sw.js.
+ * bundle_sw.js — Bundle all build assets into index.html with a fixed service-worker deployment.
+ *                It saves the new html as app.html and saves a bootloader index.html into deploy folder too.
+ *                It saves also a service worker java script into sw.js file into deploy folder also.
  *
- * Usage:  node bundle.js <source-folder> <deploy-folder> <base-path> <app-version> [message-prefix]
+ * Usage:  node bundle_sw.js <source-folder> <deploy-folder> <base-path> <app-version>
  */
 
 const fs   = require('fs');
@@ -14,13 +15,12 @@ const zlib = require('zlib');
 const srcFolder    = process.argv[2];
 const deployFolder = process.argv[3];
 const basePath     = (process.argv[4] || '').replace(/^\/|\/$/g, '');
-const appVersion   = process.argv[5];
-const customMsgPrefix = process.argv[6];
+const appVersion = process.argv[5];
 const appName    = basePath;
 const basePrefix = basePath ? `/${basePath}/` : '/';
 
-if (!srcFolder || !deployFolder || !appVersion) {
-    console.error('Usage: node bundle.js <source-folder> <deploy-folder> <base-path> <app-version> [message-prefix]');
+if (!srcFolder || !deployFolder) {
+    console.error('Usage: node bundle_sw.js <source-folder> <deploy-folder> [base-path]');
     process.exit(1);
 }
 
@@ -142,7 +142,8 @@ if ('serviceWorker' in navigator) {
 
     // 3. A HTML-ben lévő Refresh gomb eseménykezelője
     document.getElementById('sw-refresh-btn').addEventListener('click', function() {
-        console.log('[App] triggering SW takeover...');
+        console.log('[App] setting hints flag and triggering SW takeover...');
+        localStorage.setItem(PREFIX + '_show_hints', '1');
 
         // Megkérjük a várakozó új SW-t, hogy lépjen életbe (SKIP_WAITING)
         var worker = this.waitingWorker;
@@ -198,29 +199,33 @@ if ('serviceWorker' in navigator) {
     // Ciklus indítása
     tick();
 
-    // 6. HINTS MODAL: Minden nem látott (data-version > lastSeen) hír megjelenítése
-    var lastSeen = localStorage.getItem(PREFIX + '_hints_seen') || '1970-01-01T00:00';
-    var hints = document.querySelectorAll('#hints-content .hint');
-    var hasNew = false;
-    var newest = lastSeen;
+    // 6. ÚJRATÖLTÉS UTÁN: A meglévő Hints Modal és verziók ellenőrzése
+    if (localStorage.getItem(PREFIX + '_show_hints') === '1') {
+        localStorage.removeItem(PREFIX + '_show_hints');
 
-    hints.forEach(function(el) {
-        var v = el.getAttribute('data-version') || '';
-        if (v > lastSeen) {
-            hasNew = true;
-            if (v > newest) newest = v;
-        } else {
-            el.style.display = 'none';
-        }
-    });
+        var lastSeen = localStorage.getItem(PREFIX + '_hints_seen') || '1970-01-01T00:00';
+        var hints = document.querySelectorAll('#hints-content .hint');
+        var hasNew = false;
+        var newest = lastSeen;
 
-    // Csak akkor nyitjuk meg a beágyazott modalt, ha van valóban új hír
-    if (hasNew) {
-        document.getElementById('hints-modal').style.display = 'block';
-        document.getElementById('hints-refresh-btn').addEventListener('click', function() {
-            localStorage.setItem(PREFIX + '_hints_seen', newest);
-            document.getElementById('hints-modal').style.display = 'none';
+        hints.forEach(function(el) {
+            var v = el.getAttribute('data-version') || '';
+            if (v > lastSeen) {
+                hasNew = true;
+                if (v > newest) newest = v;
+            } else {
+                el.style.display = 'none';
+            }
         });
+
+        // Csak akkor nyitjuk meg a beágyazott modalt, ha van valóban új hír
+        if (hasNew) {
+            document.getElementById('hints-modal').style.display = 'block';
+            document.getElementById('hints-refresh-btn').addEventListener('click', function() {
+                localStorage.setItem(PREFIX + '_hints_seen', newest);
+                document.getElementById('hints-modal').style.display = 'none';
+            });
+        }
     }
 } else {
     document.body.innerHTML = '<p>Service Workers are not supported in this browser. A PWA App needs it!</p>';
@@ -322,8 +327,8 @@ border: 1px solid #dc3545; border-radius: 6px; color: #dc3545; font-size: 0.85re
 `;}
 
 // ── Service Worker (sw.js) dinamikus generálása ──────────────────────────────
-function generateSwJs(appName, basePrefix, version, customMsgPrefix) {
-    const msgPrefix = customMsgPrefix || appName.toUpperCase().replace(/[^A-Z0-9]/g, '_');
+function generateSwJs(appName, basePrefix, version) {
+    const msgPrefix = appName.toUpperCase().replace(/[^A-Z0-9]/g, '_');
 
     return `// Generated file. If you change it, it will be overwritten by the next deployed one...
 var MESSAGE_PREFIX = ${JSON.stringify(msgPrefix)};
@@ -333,7 +338,7 @@ var APP_VERSION = ${JSON.stringify(version)};
 
 // Cache version — it changes through every new software version and
 // the constant at the end will be changes by developer only, if it is a need...
-const CACHE_NAME = APP_VERSION+'-SW-v0.24.03';
+const CACHE_NAME = APP_VERSION+'-SW-v0.24.04';
 function _ts() {
     const d = new Date();
     return d.getFullYear()
@@ -441,8 +446,8 @@ async function _loadAssets() {
         var cachedResp = await cache.match(fetchUrl);
 
         if (!cachedResp) {
-            ERR('_loadAssets: CRITICAL — app.html is missing from Cache Storage!');
-            throw new Error('Application app.html missing from cache storage.');
+            ERR('_loadAssets: CRITICAL — index.html is missing from Cache Storage!');
+            throw new Error('Application index.html missing from cache storage.');
         }
 
         var appHtml = await cachedResp.text();
@@ -696,7 +701,7 @@ self.addEventListener('fetch', function(event) {
 
 const bootloaderHtml = generateBootloaderHtml(appName, basePrefix);
 const appHtml        = generateAppIndexHtml("index.html", appDataSection, swBootstrapScript);
-const swJsContent    = generateSwJs(appName, basePrefix, appVersion, customMsgPrefix);
+const swJsContent    = generateSwJs(appName, basePrefix, appVersion);
 
 fs.writeFileSync(path.join(outFolder, 'index.html'), bootloaderHtml, 'utf8');
 fs.writeFileSync(path.join(outFolder, 'app.html'), appHtml, 'utf8');
@@ -708,7 +713,7 @@ console.log(`Bundled ${allFiles.length} files — single-stage json-in-html + di
 console.log(`  Generated index.html (bootloader), app.html, and sw.js`);
 console.log(`  Base path: ${basePath ? '/' + basePath + '/' : '/ (root)'}`);
 console.log(`  Raw assets size: ${(totalRaw / 1024).toFixed(1)} KB`);
-console.log(`  Output sw.js: ${(swSize / 1024).toFixed(1)} KB (generated)`);
+console.log(`  Output sw.js: ${(swSize / 1024).toFixed(1)} KB (copied)`);
 console.log(`  Output app.html (with all embedded assets): ${(htmlSize / 1024).toFixed(1)} KB`);
 console.log(`  Compressed assets size: ${(totalCompact / 1024).toFixed(1)} KB (${(100 * totalCompact / totalRaw).toFixed(0)}% of raw)`);
 console.log(`  Deploy folder: ${outFolder}/`);
