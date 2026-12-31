@@ -314,6 +314,7 @@ border: 1px solid #dc3545; border-radius: 6px; color: #dc3545; font-size: 0.85re
         const targetUrl = new URL(APP_TARGET, window.location.origin + SCOPE);
         const currentParams = new URLSearchParams(window.location.search);
         currentParams.forEach((val, key) => targetUrl.searchParams.set(key, val));
+        targetUrl.hash = window.location.hash;
 
         window.location.replace(targetUrl.toString());
     } catch (err) {
